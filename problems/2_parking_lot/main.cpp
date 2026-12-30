@@ -371,7 +371,7 @@ public:
 class Ticket {
 private:
     uint64_t ticket_id;
-    std::chrono::seconds issue_timestamp;
+    std::chrono::system_clock::time_point issue_timestamp;
     std::shared_ptr<Vehicle> vehicle;
     std::shared_ptr<ParkingSpot> parking_spot;
 
@@ -382,11 +382,7 @@ public:
         const std::shared_ptr<ParkingSpot>& parking_spot
     )
         : ticket_id(ticket_id)
-        , issue_timestamp(
-            std::chrono::duration_cast<std::chrono::seconds>(
-                std::chrono::system_clock::now().time_since_epoch()
-            )
-        )
+        , issue_timestamp(std::chrono::system_clock::now())
         , vehicle(vehicle)
         , parking_spot(parking_spot)
     {}
@@ -404,17 +400,15 @@ public:
     }
 
     uint64_t get_issue_timestamp_seconds() const {
-        return static_cast<uint64_t>(issue_timestamp.count());
+        std::chrono::seconds ts_seconds =
+            std::chrono::duration_cast<std::chrono::seconds>(issue_timestamp.time_since_epoch());
+        return static_cast<uint64_t>(ts_seconds.count());
     }
 
     uint64_t get_time_elapsed_seconds() const {
-
-        const auto now =
-            std::chrono::duration_cast<std::chrono::seconds>(
-                std::chrono::system_clock::now().time_since_epoch()
-            );
-
-        return static_cast<uint64_t>((now - issue_timestamp).count());
+        std::chrono::duration time_delta = (std::chrono::system_clock::now() - issue_timestamp);
+        std::chrono::seconds ts_seconds = std::chrono::duration_cast<std::chrono::seconds>(time_delta);
+        return static_cast<uint64_t>(ts_seconds.count());
     }
 };
 
