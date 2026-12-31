@@ -202,45 +202,51 @@ public:
     }
 
     bool subscribe(const uint64_t topic_id, const std::shared_ptr<Subscriber>& subscriber) {
-        std::unique_lock<std::mutex> lock(mtx);
+        std::shared_ptr<Topic> current_topic;
+        {
+            std::lock_guard<std::mutex> lock(mtx);
 
-        auto it = topics.find(topic_id);
-        if (it == topics.end()) {
-            return false;
+            auto it = topics.find(topic_id);
+            if (it == topics.end()) {
+                return false;
+            }
+            
+            current_topic = it->second;
         }
 
-        auto topic = it->second;
-        lock.unlock();
-
-        return topic->add_subscriber(subscriber);
+        return current_topic->add_subscriber(subscriber);
     }
 
     bool unsubscribe(const uint64_t topic_id, const std::shared_ptr<Subscriber>& subscriber) {
-        std::unique_lock<std::mutex> lock(mtx);
+        std::shared_ptr<Topic> current_topic;
+        {
+            std::lock_guard<std::mutex> lock(mtx);
 
-        auto it = topics.find(topic_id);
-        if (it == topics.end()) {
-            return false;
+            auto it = topics.find(topic_id);
+            if (it == topics.end()) {
+                return false;
+            }
+            
+            current_topic = it->second;
         }
 
-        auto topic = it->second;
-        lock.unlock();
-
-        return topic->remove_subscriber(subscriber);
+        return current_topic->remove_subscriber(subscriber);
     }
 
     void publish(const uint64_t topic_id, const Message& message) const {
-        std::unique_lock<std::mutex> lock(mtx);
+        std::shared_ptr<Topic> current_topic;
+        {
+            std::lock_guard<std::mutex> lock(mtx);
 
-        auto it = topics.find(topic_id);
-        if (it == topics.end()) {
-            return;
+            auto it = topics.find(topic_id);
+            if (it == topics.end()) {
+                return;
+            }
+            
+            current_topic = it->second;
         }
 
-        auto topic = it->second;
-        lock.unlock();
-
-        topic->publish(message);
+        current_topic->publish(message);
     }
 };
 
